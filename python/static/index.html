@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>KOA classification</title>
+  <style>
+    :root {
+      --bg: #0c0f14;
+      --card: #1c2430;
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #eef2f7;
+      --muted: #8b98a8;
+      --accent: #4f8cff;
+      --accent-dim: rgba(79, 140, 255, 0.14);
+      --success: #34d399;
+      --danger: #f87171;
+      --warn-bg: rgba(251, 191, 36, 0.1);
+      --warn-border: rgba(251, 191, 36, 0.28);
+      --radius: 12px;
+      --shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+      font-size: 16px;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(1200px 600px at 50% -10%, #1a2744 0%, var(--bg) 55%);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    .wrap {
+      max-width: 42rem;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 3rem;
+    }
+    header {
+      text-align: center;
+      margin-bottom: 1.75rem;
+    }
+    header h1 {
+      margin: 0 0 0.35rem;
+      font-size: 1.5rem;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+    }
+    header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.9375rem;
+      max-width: 34rem;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 1.125rem;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem 1.35rem;
+      box-shadow: var(--shadow);
+    }
+    .card h2 {
+      margin: 0 0 0.65rem;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    /* Visually hidden but accessible; avoids 0×0 input quirks */
+    .file-input-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+    .drop-wrap {
+      position: relative;
+    }
+    .drop {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 7.5rem;
+      padding: 1.25rem;
+      border: 2px dashed rgba(79, 140, 255, 0.4);
+      border-radius: 10px;
+      cursor: pointer;
+      text-align: center;
+      transition: border-color 0.15s, background 0.15s;
+      background: var(--accent-dim);
+    }
+    .drop:hover,
+    .drop:focus-visible,
+    .drop.dragover {
+      border-color: var(--accent);
+      background: rgba(79, 140, 255, 0.12);
+    }
+    .drop:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .drop-title {
+      font-weight: 600;
+      font-size: 0.95rem;
+      margin-bottom: 0.25rem;
+      pointer-events: none;
+    }
+    .drop-hint {
+      font-size: 0.8125rem;
+      color: var(--muted);
+      pointer-events: none;
+    }
+    .actions-row {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      margin-top: 1rem;
+    }
+    @media (min-width: 520px) {
+      .actions-row {
+        flex-direction: row;
+      }
+      .actions-row .primary { flex: 1; margin-top: 0; }
+      .actions-row .secondary { flex: 1; margin-top: 0; }
+    }
+    button.primary,
+    button.secondary {
+      width: 100%;
+      padding: 0.7rem 1rem;
+      font-size: 0.9375rem;
+      font-weight: 600;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: filter 0.15s, transform 0.05s, background 0.15s, border-color 0.15s;
+    }
+    button.primary {
+      margin-top: 1rem;
+      color: #fff;
+      background: var(--accent);
+      border: none;
+    }
+    button.secondary {
+      margin-top: 1rem;
+      color: var(--text);
+      background: transparent;
+      border: 1px solid var(--border);
+    }
+    button.secondary:hover:not(:disabled) {
+      border-color: rgba(79, 140, 255, 0.55);
+      background: var(--accent-dim);
+    }
+    button.primary:hover:not(:disabled),
+    button.secondary:hover:not(:disabled) {
+      filter: brightness(1.06);
+    }
+    button:active:not(:disabled) { transform: scale(0.99); }
+    button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .preview-wrap img {
+      max-width: 100%;
+      max-height: 220px;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    .loading {
+      display: none;
+      margin-top: 0.75rem;
+      font-size: 0.875rem;
+      color: var(--muted);
+      text-align: center;
+    }
+    .loading.on { display: block; }
+    .err {
+      display: none;
+      margin-top: 0.75rem;
+      padding: 0.65rem 0.85rem;
+      font-size: 0.875rem;
+      color: #fecaca;
+      background: rgba(248, 113, 113, 0.12);
+      border: 1px solid rgba(248, 113, 113, 0.25);
+      border-radius: 8px;
+    }
+    .err.on { display: block; }
+    .result-card { display: none; }
+    .result-card.on { display: block; }
+    .grade-label {
+      font-size: 0.8125rem;
+      color: var(--muted);
+      margin-bottom: 0.25rem;
+    }
+    .grade-value {
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: var(--success);
+      letter-spacing: -0.02em;
+      margin: 0 0 1rem;
+    }
+    .disclaimer {
+      font-size: 0.8125rem;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.75rem 0.85rem;
+      margin-bottom: 1rem;
+      line-height: 1.5;
+    }
+    .guidance-block {
+      margin-bottom: 1rem;
+    }
+    .guidance-block h3 {
+      margin: 0 0 0.35rem;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .guidance-block p {
+      margin: 0;
+      font-size: 0.875rem;
+      color: var(--muted);
+    }
+    .guidance-block ul {
+      margin: 0.35rem 0 0;
+      padding-left: 1.15rem;
+      font-size: 0.875rem;
+      color: var(--muted);
+    }
+    .guidance-block li { margin: 0.2rem 0; }
+    .secondary-prob {
+      font-size: 0.8125rem;
+      color: var(--muted);
+      margin: 0 0 1rem;
+      padding: 0.5rem 0.65rem;
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: 8px;
+      border-left: 3px solid var(--accent);
+    }
+    .prob-head {
+      display: grid;
+      grid-template-columns: 5.5rem 1fr 3.75rem;
+      gap: 0.5rem 0.75rem;
+      align-items: center;
+      font-size: 0.6875rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 0.35rem;
+      padding-bottom: 0.35rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .prob-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+    .prob-row {
+      display: grid;
+      grid-template-columns: 5.5rem 1fr 3.75rem;
+      gap: 0.5rem 0.75rem;
+      align-items: center;
+      font-size: 0.875rem;
+    }
+    .prob-row .lbl {
+      color: var(--muted);
+      text-align: left;
+    }
+    .bar-cell {
+      height: 10px;
+      background: rgba(255, 255, 255, 0.07);
+      border-radius: 5px;
+      overflow: hidden;
+    }
+    .bar-cell .fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), #7eb0ff);
+      border-radius: 5px;
+      min-width: 0;
+      transition: width 0.25s ease;
+    }
+    .pct {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+      font-size: 0.8125rem;
+    }
+    .report-actions {
+      margin-top: 1.25rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+    }
+    .report-actions button.secondary {
+      margin-top: 0;
+    }
+    footer {
+      margin-top: 1.75rem;
+      text-align: center;
+      font-size: 0.75rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    @media (max-width: 480px) {
+      .prob-head,
+      .prob-row {
+        grid-template-columns: 4.5rem 1fr 3.25rem;
+        font-size: 0.8125rem;
+      }
+      .wrap { padding: 1.25rem 1rem 2rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Knee OA classification</h1>
+      <p>Upload a knee image. Haralick texture features feed an MLP trained on <code style="font-size:0.85em;">koa_features_py.csv</code>. Results are informational only.</p>
+    </header>
+
+    <div class="stack">
+      <section class="card">
+        <h2>Upload</h2>
+        <div class="drop-wrap">
+          <input type="file" id="file" class="file-input-hidden" accept="image/*" tabindex="-1" aria-label="Choose image file" />
+          <div class="drop" id="drop" role="button" tabindex="0" aria-controls="file" aria-label="Open file chooser or drop an image">
+            <div class="drop-title" id="dropTitle">Choose or drop an image</div>
+            <div class="drop-hint">Click here or drag a file — PNG, JPEG, BMP</div>
+          </div>
+        </div>
+        <div class="actions-row">
+          <button type="button" class="primary" id="analyze" disabled>Analyze</button>
+          <button type="button" class="secondary" id="browseBtn">Browse files…</button>
+        </div>
+        <div class="loading" id="loading">Analyzing…</div>
+        <div class="err" id="err"></div>
+      </section>
+
+      <section class="card" id="previewCard" style="display: none;">
+        <h2>Preview</h2>
+        <div style="text-align: center;">
+          <img id="preview" alt="Selected image preview" />
+        </div>
+      </section>
+
+      <section class="card result-card" id="resultCard">
+        <h2>Result</h2>
+        <div class="grade-label">Predicted KL / grade (model output)</div>
+        <p class="grade-value" id="grade"></p>
+        <p class="disclaimer" id="legalDisclaimer">
+          <strong>Important:</strong> Informational only; not a medical diagnosis. Consult a qualified clinician for diagnosis, treatment, and follow-up.
+        </p>
+        <p class="secondary-prob" id="secondaryProb" style="display: none;"></p>
+
+        <div class="guidance-block" id="guidanceSummary"></div>
+        <div class="guidance-block" id="guidanceFollowup"></div>
+        <div class="guidance-block" id="guidanceRedflags"></div>
+
+        <div class="prob-head">
+          <span>Grade</span>
+          <span>Probability</span>
+          <span style="text-align:right;">%</span>
+        </div>
+        <div class="prob-rows" id="bars"></div>
+
+        <div class="report-actions">
+          <button type="button" class="secondary" id="downloadReport" disabled>Download report (HTML)</button>
+        </div>
+      </section>
+    </div>
+
+    <footer>
+      Model trained on Python Haralick (<code>koa_ml.build_dataset</code>) matches web inference.<br />
+      Run: <code>python -m koa_ml.build_dataset</code> → <code>python -m koa_ml.train_model</code> → <code>uvicorn koa_ml.serve:app</code>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      /** Educational templates — not individualized medical advice (K–L style framing). */
+      var RED_FLAG_BULLETS = [
+        "Fever together with a hot, very painful, swollen joint",
+        "Inability to bear weight after an injury, or sudden severe knee pain",
+        "Numbness, severe weakness, or loss of bowel/bladder control (possible nerve emergency)",
+        "Calf swelling, redness, or pain suggestive of a possible blood clot"
+      ];
+
+      var GRADE_GUIDE = {
+        "0": {
+          summary: "Grade 0 usually means no definite radiographic knee osteoarthritis (OA) features in this kind of staging. Many people have no or mild symptoms.",
+          followup: "If you have no symptoms, routine healthy habits (activity as tolerated, strength, weight management as appropriate) are reasonable. If pain or swelling affects daily life, mention it at your next routine visit."
+        },
+        "1": {
+          summary: "Grade 1 is often described as doubtful or minimal change on imaging. Symptoms may still occur from many non-OA causes.",
+          followup: "Routine primary care follow-up can be enough if symptoms are mild and stable. If pain persists beyond a few weeks, limits walking or stairs, or worsens, schedule a non-urgent clinician visit."
+        },
+        "2": {
+          summary: "Grade 2 typically reflects mild OA-related changes on imaging. Symptoms can range from occasional ache to activity-related pain.",
+          followup: "Non-urgent discussion with a primary care clinician or physiatry is reasonable if symptoms affect work, sleep, or activity. Physical therapy and exercise plans are common next steps if appropriate."
+        },
+        "3": {
+          summary: "Grade 3 usually indicates moderate OA severity on imaging for this grading style. Function and pain may be more limiting for some people.",
+          followup: "Consider discussing options with your primary care clinician sooner if pain is frequent, flares are common, or function is declining. Referral to orthopedics may be appropriate when symptoms persist despite first-line measures (your clinician decides)."
+        },
+        "4": {
+          summary: "Grade 4 often corresponds to severe radiographic changes in many grading systems. Some people still function relatively well; others have substantial symptoms.",
+          followup: "If pain or mobility is significantly affecting quality of life, schedule a clinician visit to review strategies (medications suitable for you, braces, therapy, or surgical candidacy). Timing is based on your symptoms and overall health, not the image alone."
+        }
+      };
+
+      var drop = document.getElementById("drop");
+      var fileInput = document.getElementById("file");
+      var browseBtn = document.getElementById("browseBtn");
+      var dropTitle = document.getElementById("dropTitle");
+      var preview = document.getElementById("preview");
+      var previewCard = document.getElementById("previewCard");
+      var analyze = document.getElementById("analyze");
+      var loading = document.getElementById("loading");
+      var err = document.getElementById("err");
+      var resultCard = document.getElementById("resultCard");
+      var gradeEl = document.getElementById("grade");
+      var barsEl = document.getElementById("bars");
+      var downloadReport = document.getElementById("downloadReport");
+      var secondaryProbEl = document.getElementById("secondaryProb");
+      var guidanceSummary = document.getElementById("guidanceSummary");
+      var guidanceFollowup = document.getElementById("guidanceFollowup");
+      var guidanceRedflags = document.getElementById("guidanceRedflags");
+
+      var selectedFile = null;
+      var lastPrediction = null;
+
+      function setErr(msg) {
+        err.textContent = msg;
+        err.classList.add("on");
+        resultCard.classList.remove("on");
+        downloadReport.disabled = true;
+        lastPrediction = null;
+      }
+      function clearErr() {
+        err.textContent = "";
+        err.classList.remove("on");
+      }
+
+      function openFilePicker() {
+        try {
+          fileInput.value = "";
+        } catch (e) {}
+        fileInput.click();
+      }
+
+      function isProbablyImage(file) {
+        if (!file) return false;
+        if (file.type && file.type.startsWith("image/")) return true;
+        var n = (file.name || "").toLowerCase();
+        return /\.(png|jpe?g|bmp|gif|webp|tiff?)$/i.test(n);
+      }
+
+      function setFile(file) {
+        if (!isProbablyImage(file)) {
+          setErr("Please choose an image file (PNG, JPEG, BMP, …).");
+          return;
+        }
+        selectedFile = file;
+        clearErr();
+        dropTitle.textContent = file.name;
+        analyze.disabled = false;
+        downloadReport.disabled = true;
+        lastPrediction = null;
+        var url = URL.createObjectURL(file);
+        preview.onload = function () { URL.revokeObjectURL(url); };
+        preview.src = url;
+        previewCard.style.display = "block";
+        resultCard.classList.remove("on");
+      }
+
+      function renderGuidance(gradeKey, probs) {
+        var g = GRADE_GUIDE[String(gradeKey)] || GRADE_GUIDE["0"];
+        guidanceSummary.innerHTML = "<h3>What this grade can mean (general)</h3><p>" + escapeHtml(g.summary) + "</p>";
+        guidanceFollowup.innerHTML = "<h3>General follow-up guidance</h3><p>" + escapeHtml(g.followup) + "</p>";
+        guidanceRedflags.innerHTML = "<h3>When to seek urgent or emergency care (general red flags)</h3>" +
+          "<p style=\"margin:0 0 0.5rem;font-size:0.875rem;color:var(--muted)\">Not based on your image — seek care promptly if any of these apply to you.</p><ul>" +
+          RED_FLAG_BULLETS.map(function (b) { return "<li>" + escapeHtml(b) + "</li>"; }).join("") + "</ul>";
+
+        var entries = Object.keys(probs || {}).map(function (k) { return [k, probs[k]]; });
+        entries.sort(function (a, b) { return b[1] - a[1]; });
+        if (entries.length >= 2) {
+          var second = entries[1];
+          secondaryProbEl.style.display = "block";
+          secondaryProbEl.textContent =
+            "Second-highest class: grade " + second[0] + " at " + (second[1] * 100).toFixed(1) +
+            "%. The model is not certain; discuss symptoms with a clinician.";
+        } else {
+          secondaryProbEl.style.display = "none";
+        }
+      }
+
+      function escapeHtml(s) {
+        var d = document.createElement("div");
+        d.textContent = s;
+        return d.innerHTML;
+      }
+
+      function downloadHtmlReport() {
+        if (!lastPrediction) return;
+        var p = lastPrediction;
+        var ts = p.isoTime;
+        var fn = p.filename || "image";
+        var grade = p.grade;
+        var probs = p.probabilities;
+        var keys = Object.keys(probs).sort();
+        var rows = keys.map(function (k) {
+          return "<tr><td>Grade " + escapeHtml(String(k)) + "</td><td>" + (probs[k] * 100).toFixed(2) + "%</td></tr>";
+        }).join("");
+        var g = GRADE_GUIDE[String(grade)] || GRADE_GUIDE["0"];
+        var html =
+          "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"/><title>KOA screening report</title>" +
+          "<style>body{font-family:system-ui,sans-serif;max-width:40rem;margin:2rem auto;padding:0 1rem;line-height:1.5;color:#1a1a1a;}" +
+          "h1{font-size:1.25rem;} .box{border:1px solid #ccc;border-radius:8px;padding:1rem;margin:1rem 0;background:#fafafa;}" +
+          "table{border-collapse:collapse;width:100%;} th,td{border:1px solid #ddd;padding:0.4rem 0.5rem;text-align:left;} th{background:#eee;}" +
+          ".warn{background:#fff8e6;border-color:#e6c200;}</style></head><body>" +
+          "<h1>Knee OA screening — summary report</h1>" +
+          "<p><strong>Generated:</strong> " + escapeHtml(ts) + "<br/><strong>File name:</strong> " + escapeHtml(fn) + "</p>" +
+          "<p><strong>Predicted grade (model):</strong> " + escapeHtml(String(grade)) + "</p>" +
+          "<div class=\"box warn\"><strong>Disclaimer:</strong> This tool provides decision-support output only. " +
+          "It is not a medical diagnosis. Do not use it as a substitute for professional medical advice. " +
+          "Consult a qualified clinician for diagnosis and treatment.</div>" +
+          "<h2>Probability breakdown</h2><table><thead><tr><th>Grade</th><th>Probability</th></tr></thead><tbody>" +
+          rows + "</tbody></table>" +
+          "<h2>General educational notes (not personalized)</h2>" +
+          "<div class=\"box\"><p>" + escapeHtml(g.summary) + "</p><p><strong>Follow-up (general):</strong> " + escapeHtml(g.followup) + "</p>" +
+          "<p><strong>Urgent or emergency red flags (general):</strong></p><ul>" +
+          RED_FLAG_BULLETS.map(function (b) { return "<li>" + escapeHtml(b) + "</li>"; }).join("") + "</ul></div>" +
+          "<p style=\"font-size:0.85rem;color:#555;\">Report generated by KOA classification demo. Model output may be wrong.</p>" +
+          "</body></html>";
+        var blob = new Blob([html], { type: "text/html;charset=utf-8" });
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "koa_report_" + grade + "_" + ts.replace(/[:.]/g, "-").replace("T", "_").slice(0, 19) + ".html";
+        document.body.appendChild(a);
+        a.click();
+        URL.revokeObjectURL(a.href);
+        a.remove();
+      }
+
+      drop.addEventListener("click", function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        openFilePicker();
+      });
+      browseBtn.addEventListener("click", function (e) {
+        e.preventDefault();
+        openFilePicker();
+      });
+      drop.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          openFilePicker();
+        }
+      });
+
+      fileInput.addEventListener("change", function () {
+        var f = fileInput.files && fileInput.files[0];
+        if (f) setFile(f);
+      });
+
+      ["dragenter", "dragover"].forEach(function (ev) {
+        drop.addEventListener(ev, function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          drop.classList.add("dragover");
+        });
+      });
+      ["dragleave"].forEach(function (ev) {
+        drop.addEventListener(ev, function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          if (!drop.contains(e.relatedTarget)) drop.classList.remove("dragover");
+        });
+      });
+      drop.addEventListener("drop", function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        drop.classList.remove("dragover");
+        var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (f) setFile(f);
+      });
+
+      downloadReport.addEventListener("click", downloadHtmlReport);
+
+      analyze.addEventListener("click", async function () {
+        if (!selectedFile) return;
+        clearErr();
+        loading.classList.add("on");
+        analyze.disabled = true;
+        resultCard.classList.remove("on");
+        downloadReport.disabled = true;
+        lastPrediction = null;
+        var fd = new FormData();
+        fd.append("file", selectedFile, selectedFile.name);
+        try {
+          var res = await fetch("/api/predict", { method: "POST", body: fd });
+          var data = await res.json().catch(function () { return {}; });
+          if (!res.ok) {
+            var d = data.detail;
+            var msg =
+              typeof d === "string"
+                ? d
+                : Array.isArray(d)
+                  ? d.map(function (x) { return x.msg || JSON.stringify(x); }).join("; ")
+                  : JSON.stringify(d || data);
+            setErr(msg || res.statusText || "Request failed");
+            return;
+          }
+          gradeEl.textContent = "Grade " + data.grade;
+          barsEl.innerHTML = "";
+          var probs = data.probabilities || {};
+          var keys = Object.keys(probs).sort();
+          keys.forEach(function (k) {
+            var p = probs[k];
+            var row = document.createElement("div");
+            row.className = "prob-row";
+            var pct = (p * 100).toFixed(1);
+            row.innerHTML =
+              '<span class="lbl">' + k + "</span>" +
+              '<div class="bar-cell"><div class="fill" style="width:' +
+              Math.round(p * 100) +
+              '%"></div></div>' +
+              '<span class="pct">' + pct + "%</span>";
+            barsEl.appendChild(row);
+          });
+          renderGuidance(data.grade, probs);
+          lastPrediction = {
+            grade: data.grade,
+            probabilities: probs,
+            filename: selectedFile.name,
+            isoTime: new Date().toISOString()
+          };
+          downloadReport.disabled = false;
+          resultCard.classList.add("on");
+        } catch (e) {
+          setErr(String(e.message || e));
+        } finally {
+          loading.classList.remove("on");
+          analyze.disabled = false;
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

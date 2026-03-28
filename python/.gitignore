@@ -1,0 +1,9 @@
+artifacts/*.pt
+artifacts/*.joblib
+artifacts/*.json
+!artifacts/.gitkeep
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env

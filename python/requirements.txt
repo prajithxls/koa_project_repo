@@ -1,0 +1,21 @@
+# Full pipeline (Windows: use a venv so pip does not hit system permission errors):
+#   cd python
+#   python -m venv .venv
+#   .venv\Scripts\activate
+#   pip install -r requirements.txt
+#   python -m koa_ml.build_dataset          # scans ../test/0..4 -> ../koa_features_py.csv
+#   python -m koa_ml.train_model            # defaults: Python CSV, val split 0.2, best checkpoint
+#   uvicorn koa_ml.serve:app --reload --host 127.0.0.1 --port 8000
+# Open http://127.0.0.1:8000
+#
+# train_model uses koa_features_py.csv when present; else koa_features.csv with a warning.
+# For web uploads to match training, always build + train from the Python CSV.
+
+torch>=2.0.0
+numpy>=1.24.0
+pillow>=10.0.0
+scikit-learn>=1.3.0
+fastapi>=0.109.0
+uvicorn[standard]>=0.27.0
+python-multipart>=0.0.6
+joblib>=1.3.0
